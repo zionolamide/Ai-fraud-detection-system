@@ -1,0 +1,202 @@
+/**
+ * Risk Indicators Styles for Fraud Detection System
+ * Provides visual indicators for different risk levels
+ */
+
+/* Risk indicator container */
+.risk-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-weight: 500;
+  font-size: 14px;
+  margin: 10px 0;
+  transition: all 0.3s ease;
+}
+
+/* Risk level indicators */
+.risk-indicator-low {
+  background-color: rgba(16, 185, 129, 0.1);
+  color: var(--widget-success-light);
+  border-left: 4px solid var(--widget-success-light);
+}
+
+.risk-indicator-medium {
+  background-color: rgba(245, 158, 11, 0.1);
+  color: var(--widget-warning-light);
+  border-left: 4px solid var(--widget-warning-light);
+}
+
+.risk-indicator-high {
+  background-color: rgba(239, 68, 68, 0.1);
+  color: var(--widget-danger-light);
+  border-left: 4px solid var(--widget-danger-light);
+}
+
+/* Dark theme variants */
+body.fraud-widget-dark .risk-indicator-low {
+  color: var(--widget-success-dark);
+  border-left-color: var(--widget-success-dark);
+}
+
+body.fraud-widget-dark .risk-indicator-medium {
+  color: var(--widget-warning-dark);
+  border-left-color: var(--widget-warning-dark);
+}
+
+body.fraud-widget-dark .risk-indicator-high {
+  color: var(--widget-danger-dark);
+  border-left-color: var(--widget-danger-dark);
+}
+
+/* Risk score badge */
+.risk-score {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.risk-score-low {
+  background-color: var(--widget-success-light);
+  color: white;
+}
+
+.risk-score-medium {
+  background-color: var(--widget-warning-light);
+  color: white;
+}
+
+.risk-score-high {
+  background-color: var(--widget-danger-light);
+  color: white;
+}
+
+body.fraud-widget-dark .risk-score-low {
+  background-color: var(--widget-success-dark);
+}
+
+body.fraud-widget-dark .risk-score-medium {
+  background-color: var(--widget-warning-dark);
+}
+
+body.fraud-widget-dark .risk-score-high {
+  background-color: var(--widget-danger-dark);
+}
+
+/* Risk factors list */
+.risk-factors {
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 6px;
+  background-color: rgba(0, 0, 0, 0.03);
+  font-size: 13px;
+}
+
+body.fraud-widget-dark .risk-factors {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.risk-factors-title {
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.risk-factor-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.risk-factor-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Animated risk indicator */
+.risk-pulse {
+  animation: riskPulse 2s infinite;
+}
+
+@keyframes riskPulse {
+  0% { opacity: 1; }
+  50% { opacity: 0.6; }
+  100% { opacity: 1; }
+}
+
+/* Risk notification toast */
+.risk-toast {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 9999;
+  max-width: 350px;
+  animation: toastSlideIn 0.3s forwards;
+}
+
+.risk-toast-low {
+  background-color: var(--widget-success-light);
+  color: white;
+}
+
+.risk-toast-medium {
+  background-color: var(--widget-warning-light);
+  color: white;
+}
+
+.risk-toast-high {
+  background-color: var(--widget-danger-light);
+  color: white;
+}
+
+.risk-toast-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.risk-toast-content {
+  flex: 1;
+}
+
+.risk-toast-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.risk-toast-close {
+  background: transparent;
+  border: none;
+  color: white;
+  opacity: 0.7;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.risk-toast-close:hover {
+  opacity: 1;
+}
+
+@keyframes toastSlideIn {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes toastSlideOut {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(20px); opacity: 0; }
+}

@@ -1,0 +1,318 @@
+/**
+ * Widget Styles for Fraud Detection System
+ * Provides consistent styling for all fraud detection widgets
+ */
+
+:root {
+  /* Light theme variables */
+  --widget-bg-light: #ffffff;
+  --widget-text-light: #1e293b;
+  --widget-border-light: rgba(0, 0, 0, 0.1);
+  --widget-shadow-light: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --widget-primary-light: #3b82f6;
+  --widget-secondary-light: #a855f7;
+  --widget-success-light: #10b981;
+  --widget-warning-light: #f59e0b;
+  --widget-danger-light: #ef4444;
+  --widget-info-light: #06b6d4;
+  
+  /* Dark theme variables */
+  --widget-bg-dark: #1e293b;
+  --widget-text-dark: #f8fafc;
+  --widget-border-dark: rgba(255, 255, 255, 0.1);
+  --widget-shadow-dark: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --widget-primary-dark: #60a5fa;
+  --widget-secondary-dark: #c084fc;
+  --widget-success-dark: #34d399;
+  --widget-warning-dark: #fbbf24;
+  --widget-danger-dark: #f87171;
+  --widget-info-dark: #22d3ee;
+}
+
+/* Base widget styles */
+.fraud-widget {
+  font-family: 'Poppins', sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* Theme-specific styles */
+body:not(.fraud-widget-dark) .fraud-widget {
+  background-color: var(--widget-bg-light);
+  color: var(--widget-text-light);
+  border: 1px solid var(--widget-border-light);
+  box-shadow: var(--widget-shadow-light);
+}
+
+body.fraud-widget-dark .fraud-widget {
+  background-color: var(--widget-bg-dark);
+  color: var(--widget-text-dark);
+  border: 1px solid var(--widget-border-dark);
+  box-shadow: var(--widget-shadow-dark);
+}
+
+/* Widget header */
+.fraud-widget-header {
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--widget-border-light);
+}
+
+body.fraud-widget-dark .fraud-widget-header {
+  border-bottom: 1px solid var(--widget-border-dark);
+}
+
+.fraud-widget-title {
+  font-weight: 600;
+  font-size: 16px;
+  margin: 0;
+}
+
+.fraud-widget-close {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: inherit;
+  opacity: 0.7;
+  transition: opacity 0.2s ease;
+}
+
+.fraud-widget-close:hover {
+  opacity: 1;
+}
+
+/* Widget body */
+.fraud-widget-body {
+  padding: 16px;
+}
+
+/* Widget footer */
+.fraud-widget-footer {
+  padding: 12px 16px;
+  border-top: 1px solid var(--widget-border-light);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+body.fraud-widget-dark .fraud-widget-footer {
+  border-top: 1px solid var(--widget-border-dark);
+}
+
+/* Buttons */
+.fraud-widget-btn {
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-weight: 500;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.fraud-widget-btn-primary {
+  background: linear-gradient(135deg, var(--widget-primary-light), var(--widget-secondary-light));
+  color: white;
+  border: none;
+}
+
+body.fraud-widget-dark .fraud-widget-btn-primary {
+  background: linear-gradient(135deg, var(--widget-primary-dark), var(--widget-secondary-dark));
+}
+
+.fraud-widget-btn-secondary {
+  background-color: transparent;
+  color: var(--widget-text-light);
+  border: 1px solid var(--widget-border-light);
+}
+
+body.fraud-widget-dark .fraud-widget-btn-secondary {
+  color: var(--widget-text-dark);
+  border: 1px solid var(--widget-border-dark);
+}
+
+.fraud-widget-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.fraud-widget-btn:active {
+  transform: translateY(0);
+}
+
+/* Status indicators */
+.fraud-widget-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.fraud-widget-status-success {
+  background-color: rgba(16, 185, 129, 0.1);
+  color: var(--widget-success-light);
+}
+
+.fraud-widget-status-warning {
+  background-color: rgba(245, 158, 11, 0.1);
+  color: var(--widget-warning-light);
+}
+
+.fraud-widget-status-danger {
+  background-color: rgba(239, 68, 68, 0.1);
+  color: var(--widget-danger-light);
+}
+
+.fraud-widget-status-info {
+  background-color: rgba(6, 182, 212, 0.1);
+  color: var(--widget-info-light);
+}
+
+body.fraud-widget-dark .fraud-widget-status-success {
+  color: var(--widget-success-dark);
+}
+
+body.fraud-widget-dark .fraud-widget-status-warning {
+  color: var(--widget-warning-dark);
+}
+
+body.fraud-widget-dark .fraud-widget-status-danger {
+  color: var(--widget-danger-dark);
+}
+
+body.fraud-widget-dark .fraud-widget-status-info {
+  color: var(--widget-info-dark);
+}
+
+/* Form elements */
+.fraud-widget-input {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--widget-border-light);
+  background-color: var(--widget-bg-light);
+  color: var(--widget-text-light);
+  transition: border-color 0.2s ease;
+}
+
+body.fraud-widget-dark .fraud-widget-input {
+  border: 1px solid var(--widget-border-dark);
+  background-color: var(--widget-bg-dark);
+  color: var(--widget-text-dark);
+}
+
+.fraud-widget-input:focus {
+  outline: none;
+  border-color: var(--widget-primary-light);
+}
+
+body.fraud-widget-dark .fraud-widget-input:focus {
+  border-color: var(--widget-primary-dark);
+}
+
+.fraud-widget-label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.fraud-widget-form-group {
+  margin-bottom: 16px;
+}
+
+/* Progress bar */
+.fraud-widget-progress {
+  width: 100%;
+  height: 6px;
+  background-color: var(--widget-border-light);
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 8px 0;
+}
+
+body.fraud-widget-dark .fraud-widget-progress {
+  background-color: var(--widget-border-dark);
+}
+
+.fraud-widget-progress-bar {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.fraud-widget-progress-bar-success {
+  background-color: var(--widget-success-light);
+}
+
+.fraud-widget-progress-bar-warning {
+  background-color: var(--widget-warning-light);
+}
+
+.fraud-widget-progress-bar-danger {
+  background-color: var(--widget-danger-light);
+}
+
+body.fraud-widget-dark .fraud-widget-progress-bar-success {
+  background-color: var(--widget-success-dark);
+}
+
+body.fraud-widget-dark .fraud-widget-progress-bar-warning {
+  background-color: var(--widget-warning-dark);
+}
+
+body.fraud-widget-dark .fraud-widget-progress-bar-danger {
+  background-color: var(--widget-danger-dark);
+}
+
+/* Animation classes */
+.fraud-widget-fade-in {
+  animation: widgetFadeIn 0.3s forwards;
+}
+
+.fraud-widget-fade-out {
+  animation: widgetFadeOut 0.3s forwards;
+}
+
+.fraud-widget-slide-in {
+  animation: widgetSlideIn 0.3s forwards;
+}
+
+.fraud-widget-slide-out {
+  animation: widgetSlideOut 0.3s forwards;
+}
+
+@keyframes widgetFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes widgetFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes widgetSlideIn {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes widgetSlideOut {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(20px); opacity: 0; }
+}

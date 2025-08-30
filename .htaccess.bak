@@ -1,0 +1,20 @@
+RewriteEngine On
+
+# Redirect root to main index.php (which will handle authentication)
+RewriteRule ^$ index.php [R=301,L]
+
+# Ensure proper routing for all subdirectories
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# Handle API routes
+RewriteRule ^api/(.*)$ api/$1 [L]
+
+# Handle ecommerce routes
+RewriteRule ^ecommerce/(.*)$ ecommerce/$1 [L]
+
+# Handle admin routes
+RewriteRule ^admin/(.*)$ admin/$1 [L]
+
+# Default fallback to main index.php
+RewriteRule ^(.*)$ index.php [L]
