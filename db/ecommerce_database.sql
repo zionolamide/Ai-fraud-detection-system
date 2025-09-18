@@ -7,15 +7,21 @@ CREATE TABLE IF NOT EXISTS users (
   id INT AUTO_INCREMENT PRIMARY KEY,
   email_hash VARCHAR(128) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
+  username VARCHAR(50) NOT NULL,
   first_name VARCHAR(50),
   last_name VARCHAR(50),
   phone_number VARCHAR(20),
   user_type ENUM('user', 'admin') DEFAULT 'user',
   is_active TINYINT(1) DEFAULT 1,
   last_login TIMESTAMP NULL,
+  registration_ip VARCHAR(45),
+  registration_score DECIMAL(5,3) DEFAULT 0.000,
+  registration_risk_level ENUM('low', 'medium', 'high', 'critical') DEFAULT 'low',
+  promotional_abuse_score DECIMAL(5,3) DEFAULT 0.000,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  UNIQUE KEY (email_hash)
+  UNIQUE KEY (email_hash),
+  UNIQUE KEY (username)
 );
 
 -- Devices table

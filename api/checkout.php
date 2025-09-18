@@ -1,7 +1,7 @@
 <?php
 header('Content-Type: application/json');
 require_once __DIR__ . '/db.php';
-require_once __DIR__ . '/security_enhanced.php';
+require_once __DIR__ . '/security.php';
 
 // Enable CORS for development
 header('Access-Control-Allow-Origin: *');

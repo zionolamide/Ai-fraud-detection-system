@@ -1,7 +1,10 @@
 RewriteEngine On
 
-# Redirect root to main index.php (which will handle authentication)
-RewriteRule ^$ index.php [L]
+# Redirect root to ecommerce/index.php (which shows login/register with gradient background)
+RewriteRule ^$ ecommerce/index.php [L]
+
+# Redirect index.html to the proper PHP entry point
+RewriteRule ^index\.html$ ecommerce/index.php [L]
 
 # Ensure proper routing for all subdirectories
 RewriteCond %{REQUEST_FILENAME} !-f
@@ -16,5 +19,5 @@ RewriteRule ^ecommerce/(.*)$ ecommerce/$1 [L]
 # Handle admin routes
 RewriteRule ^admin/(.*)$ admin/$1 [L]
 
-# Default fallback to main index.php
-RewriteRule ^(.*)$ index.php [L]
+# Default fallback to ecommerce/index.php
+RewriteRule ^(.*)$ ecommerce/index.php [L]

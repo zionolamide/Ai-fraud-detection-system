@@ -1,92 +1,55 @@
-# FraudGuard AI - E-commerce Platform Implementation Plan
+# Project Analysis and Completion Plan
 
-## Overview
-This document outlines the plan to implement and enhance the FraudGuard AI e-commerce platform with AI-powered fraud detection capabilities.
+## Phase 1: Complete Project Restructuring
+- [ ] Update PHP include paths in src/admin/ files to use ../api/db.php
+- [ ] Update PHP include paths in src/frontend/ files to use ../api/db.php
+- [ ] Update security.php includes in admin files to ../api/security.php
+- [ ] Update all CSS/JS references in src/admin/ files from ecommerce/assets/ to ../../assets/
+- [ ] Update all CSS/JS references in src/frontend/ files from ecommerce/assets/ to ../../assets/
+- [ ] Update asset_url() function calls in layout files
+- [ ] Update all internal redirects in PHP files from ecommerce/ paths to src/frontend/ or src/admin/
+- [ ] Update hardcoded URLs in JavaScript and HTML
+- [ ] Update index.php redirect to src/frontend/index.php
+- [ ] Update public/index.php redirects to use ../src/ paths
+- [ ] Update src/frontend/index.php internal redirects to relative paths
+- [ ] Update scripts/ PHP files to change api/ to ../src/api/
+- [ ] Update root-level test files to change api/ to src/api/
+- [ ] Remove duplicate directories: api/, ecommerce/, app/, new_structure/
+- [ ] Test all main entry points and navigation
+- [ ] Test admin panel functionality
+- [ ] Test frontend user functionality
 
-## Current Status
-- ✅ Login/Registration system implemented
-- ✅ Product catalog with database integration
-- ✅ Shopping cart functionality
-- ✅ Basic responsive design
-- ✅ AI fraud detection simulation
+## Phase 2: Admin Panel UI Improvements
+- [ ] Update FontAwesome CDN link in layout.php to latest stable version (6.4.x)
+- [ ] Verify network loading of FontAwesome CSS and other CDN resources in browser
+- [ ] Check for any CSS conflicts or overrides causing styling issues
+- [ ] Verify all images/icons used in admin panel are present and paths are correct
+- [ ] Test admin dashboard page rendering with updated CSS and JS
+- [ ] Fix any broken styles or missing images/icons found during testing
+- [ ] Implement responsive design improvements if needed
+- [ ] Add any missing UI components or enhancements as per design
 
-## Tasks to Complete
+## Phase 3: Testing and Verification
+- [ ] Run test_db_quick.php to verify database connectivity
+- [ ] Run test_ai_endpoints.php to verify AI service integration
+- [ ] Test system integration with test_system.php
+- [ ] Test user registration with test_register_simple.php
+- [ ] Verify AI service is running on localhost:8000
+- [ ] Test fraud detection API endpoints
+- [ ] Test email notification system
+- [ ] Test admin dashboard analytics and alerts
 
-### 1. CSS Enhancements
-- [ ] Review and optimize `custom.css` for consistency
-- [ ] Ensure all design elements match the reference design
-- [ ] Add missing styles for enhanced product cards and UI elements
-- [ ] Implement responsive improvements for mobile devices
+## Phase 4: Feature Verification
+- [ ] Verify AI fraud detection models (transaction, login, return scoring)
+- [ ] Check admin dashboard completeness (analytics, user management, alerts)
+- [ ] Verify e-commerce functionality (shopping cart, checkout, orders)
+- [ ] Verify banking system (virtual accounts, transactions, credit cards)
+- [ ] Check security features (CSRF, rate limiting, input validation)
+- [ ] Verify email notification templates and sending
 
-### 2. HTML Structure Improvements
-- [ ] Verify `index.php` login/registration forms are properly styled
-- [ ] Enhance `dashboard.php` product grid layout
-- [ ] Add proper error handling and user feedback elements
-- [ ] Implement loading states and animations
-
-### 3. JavaScript Functionality
-- [ ] Optimize cart management functions
-- [ ] Enhance AI fraud detection simulation
-- [ ] Add real-time notifications system
-- [ ] Implement proper form validation
-
-### 4. Database Integration
-- [ ] Verify product data loading from database
-- [ ] Ensure cart operations work with database
-- [ ] Test user session management
-- [ ] Validate checkout process
-
-### 5. Testing & Quality Assurance
-- [ ] Test responsive design on multiple devices
-- [ ] Verify all user flows (login → browse → cart → checkout)
-- [ ] Test error scenarios and edge cases
-- [ ] Performance optimization
-
-### 6. Security Enhancements
-- [ ] Implement proper input validation
-- [ ] Add CSRF protection
-- [ ] Enhance session security
-- [ ] Implement rate limiting
-
-## Priority Order
-1. CSS and design consistency
-2. Core functionality testing
-3. JavaScript enhancements
-4. Security improvements
-5. Performance optimization
-
-## Dependencies
-- Bootstrap 5.3.0
-- Font Awesome 6.4.0
-- PHP 7.4+
-- MySQL database
-- jQuery (if needed for existing functionality)
-
-## Files to Modify
-- `ecommerce/assets/css/custom.css`
-- `ecommerce/index.php`
-- `ecommerce/dashboard.php`
-- `ecommerce/assets/js/script.js`
-- `ecommerce/api/cart.php` (if exists)
-
-## Testing Checklist
-- [ ] Login/registration works correctly
-- [ ] Products display properly
-- [ ] Add to cart functionality works
-- [ ] Cart updates correctly
-- [ ] Checkout process initiates
-- [ ] Responsive design works on mobile
-- [ ] Error messages display properly
-- [ ] Session management works correctly
-
-## Timeline
-- Phase 1: CSS & Design (1-2 hours)
-- Phase 2: Core Functionality (1-2 hours)
-- Phase 3: Enhancements (2-3 hours)
-- Phase 4: Testing & Bug Fixes (1-2 hours)
-
-## Notes
-- The platform should maintain the blue color scheme as defined in CSS variables
-- AI fraud detection features should be prominently displayed
-- User experience should be smooth and intuitive
-- All forms should have proper validation and feedback
+## Phase 5: Documentation and Cleanup
+- [ ] Update README.md with new project structure
+- [ ] Update docs/README.md with current setup instructions
+- [ ] Remove all TODO and temporary files (*.md files with TODO in name)
+- [ ] Update .gitignore if needed
+- [ ] Final verification of all functionality

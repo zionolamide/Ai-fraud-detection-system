@@ -1,11 +1,11 @@
 <?php
 header('Content-Type: application/json');
 require_once __DIR__ . '/db.php';
-require_once __DIR__ . '/security_enhanced.php';
+require_once __DIR__ . '/security.php';
 
 // Enable CORS for development
 header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: POST, GET, OPTIONS, DELETE');
+header('Access-Control-Allow-Methods: POST, GET, PUT, DELETE, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, X-CSRF-Token');
 
 // Set security headers
@@ -28,127 +28,93 @@ function respond($status, $data) {
     exit;
 }
 
-// Check if user is logged in for cart operations
+// Check if user is logged in
 if (!isset($_SESSION['user_id'])) {
     respond(401, ["success" => false, "error" => "User not authenticated"]);
-}
-
-// Rate limiting for cart operations
-if (!checkRateLimit('cart_operations', 10, 60)) {
-    respond(429, ["success" => false, "error" => "Too many requests. Please try again later."]);
 }
 
 $userId = $_SESSION['user_id'];
 
 try {
     $pdo = pdo();
-    
-    switch ($_SERVER['REQUEST_METHOD']) {
+
+    $method = $_SERVER['REQUEST_METHOD'];
+    $action = $_GET['action'] ?? '';
+
+    switch ($method) {
         case 'POST':
-            $input = json_decode(file_get_contents('php://input'), true);
-            if (!$input) {
-                respond(400, ["success" => false, "error" => "Invalid JSON body"]);
-            }
-            
-            // Validate CSRF token for POST requests
-            if (!validateCsrfToken($input['csrf_token'] ?? '')) {
-                logSecurityEvent('csrf_failure', 'Invalid CSRF token in cart operation', $userId);
-                respond(403, ["success" => false, "error" => "Invalid CSRF token"]);
-            }
-            
-            handlePostRequest($pdo, $userId, $input);
+            handleAddToCart($pdo, $userId);
             break;
-            
+
         case 'GET':
-            handleGetRequest($pdo, $userId);
+            if ($action === 'get') {
+                getCartContents($pdo, $userId);
+            } else {
+                respond(400, ["success" => false, "error" => "Invalid action"]);
+            }
             break;
-            
+
+        case 'PUT':
+            if ($action === 'update') {
+                handleUpdateCart($pdo, $userId);
+            } else {
+                respond(400, ["success" => false, "error" => "Invalid action"]);
+            }
+            break;
+
         case 'DELETE':
-            $input = json_decode(file_get_contents('php://input'), true);
-            if (!$input) {
-                respond(400, ["success" => false, "error" => "Invalid JSON body"]);
+            if ($action === 'remove') {
+                handleRemoveFromCart($pdo, $userId);
+            } elseif ($action === 'clear') {
+                handleClearCart($pdo, $userId);
+            } else {
+                respond(400, ["success" => false, "error" => "Invalid action"]);
             }
-            
-            // Validate CSRF token for DELETE requests
-            if (!validateCsrfToken($input['csrf_token'] ?? '')) {
-                logSecurityEvent('csrf_failure', 'Invalid CSRF token in cart delete operation', $userId);
-                respond(403, ["success" => false, "error" => "Invalid CSRF token"]);
-            }
-            
-            handleDeleteRequest($pdo, $userId, $input);
             break;
-            
+
         default:
             respond(405, ["success" => false, "error" => "Method not allowed"]);
     }
 } catch (Exception $e) {
     error_log("Cart API Error: " . $e->getMessage());
-    logSecurityEvent('cart_error', 'Internal server error in cart operation: ' . $e->getMessage(), $userId);
     respond(500, ["success" => false, "error" => "Internal server error"]);
 }
 
-function handlePostRequest($pdo, $userId, $input) {
-    $action = $input['action'] ?? '';
-    
-    switch ($action) {
-        case 'add':
-            addToCart($pdo, $userId, $input);
-            break;
-            
-        case 'update':
-            updateCartItem($pdo, $userId, $input);
-            break;
-            
-        case 'remove':
-            removeFromCart($pdo, $userId, $input);
-            break;
-            
-        case 'clear':
-            clearCart($pdo, $userId);
-            break;
-            
-        default:
-            respond(400, ["success" => false, "error" => "Invalid action"]);
-    }
-}
+function handleAddToCart($pdo, $userId) {
+    $data = json_decode(file_get_contents('php://input'), true);
 
-function addToCart($pdo, $userId, $input) {
-    $productId = $input['product_id'] ?? null;
-    $quantity = $input['quantity'] ?? 1;
-    
-    if (!$productId || !is_numeric($productId)) {
-        respond(400, ["success" => false, "error" => "Invalid product ID"]);
+    if (!$data || !isset($data['product_id'])) {
+        respond(400, ["success" => false, "error" => "Product ID required"]);
     }
-    
-    if ($quantity < 1) {
-        respond(400, ["success" => false, "error" => "Invalid quantity"]);
-    }
-    
+
+    $productId = (int)$data['product_id'];
+    $quantity = (int)($data['quantity'] ?? 1);
+
     // Check if product exists and has stock
-    $stmt = $pdo->prepare("SELECT id, name, price, stock_quantity FROM products WHERE id = ?");
+    $stmt = $pdo->prepare("SELECT name, price, stock_quantity FROM products WHERE id = ? AND is_active = 1");
     $stmt->execute([$productId]);
     $product = $stmt->fetch();
-    
+
     if (!$product) {
         respond(404, ["success" => false, "error" => "Product not found"]);
     }
-    
+
     if ($product['stock_quantity'] < $quantity) {
         respond(400, ["success" => false, "error" => "Insufficient stock"]);
     }
-    
-    // Check if product is already in cart
+
+    // Check if item already in cart
     $stmt = $pdo->prepare("SELECT id, quantity FROM shopping_cart WHERE user_id = ? AND product_id = ?");
     $stmt->execute([$userId, $productId]);
     $existingItem = $stmt->fetch();
-    
+
     if ($existingItem) {
         // Update quantity
         $newQuantity = $existingItem['quantity'] + $quantity;
         if ($newQuantity > $product['stock_quantity']) {
-            respond(400, ["success" => false, "error" => "Cannot add more than available stock"]);
+            respond(400, ["success" => false, "error" => "Cannot add more items than available stock"]);
         }
-        
+
         $stmt = $pdo->prepare("UPDATE shopping_cart SET quantity = ? WHERE id = ?");
         $stmt->execute([$newQuantity, $existingItem['id']]);
     } else {
@@ -156,131 +122,117 @@ function addToCart($pdo, $userId, $input) {
         $stmt = $pdo->prepare("INSERT INTO shopping_cart (user_id, product_id, quantity) VALUES (?, ?, ?)");
         $stmt->execute([$userId, $productId, $quantity]);
     }
-    
+
+    // Get updated cart count
+    $stmt = $pdo->prepare("SELECT SUM(quantity) as total FROM shopping_cart WHERE user_id = ?");
+    $stmt->execute([$userId]);
+    $cartCount = $stmt->fetch()['total'] ?? 0;
+
     respond(200, [
         "success" => true,
         "message" => "Product added to cart",
-        "product_id" => $productId,
-        "quantity" => $quantity
+        "cart_count" => (int)$cartCount
     ]);
 }
 
-function updateCartItem($pdo, $userId, $input) {
-    $cartId = $input['cart_id'] ?? null;
-    $quantity = $input['quantity'] ?? null;
-    
-    if (!$cartId || !is_numeric($cartId) || !$quantity || !is_numeric($quantity)) {
-        respond(400, ["success" => false, "error" => "Invalid parameters"]);
+function getCartContents($pdo, $userId) {
+    $stmt = $pdo->prepare("
+        SELECT sc.id, sc.product_id, sc.quantity, p.name, p.price, p.image_url
+        FROM shopping_cart sc
+        JOIN products p ON sc.product_id = p.id
+        WHERE sc.user_id = ?
+        ORDER BY sc.id DESC
+    ");
+    $stmt->execute([$userId]);
+    $cartItems = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    $total = 0;
+    $count = 0;
+
+    foreach ($cartItems as &$item) {
+        $item['subtotal'] = $item['price'] * $item['quantity'];
+        $total += $item['subtotal'];
+        $count += $item['quantity'];
     }
-    
+
+    respond(200, [
+        "success" => true,
+        "cart" => [
+            "items" => $cartItems,
+            "total" => $total,
+            "count" => $count
+        ]
+    ]);
+}
+
+function handleUpdateCart($pdo, $userId) {
+    $data = json_decode(file_get_contents('php://input'), true);
+
+    if (!$data || !isset($data['cart_id']) || !isset($data['quantity'])) {
+        respond(400, ["success" => false, "error" => "Cart ID and quantity required"]);
+    }
+
+    $cartId = (int)$data['cart_id'];
+    $quantity = (int)$data['quantity'];
+
     if ($quantity < 1) {
         respond(400, ["success" => false, "error" => "Quantity must be at least 1"]);
     }
-    
-    // Verify cart item belongs to user
-    $stmt = $pdo->prepare("SELECT sc.*, p.stock_quantity FROM shopping_cart sc 
-                          JOIN products p ON sc.product_id = p.id 
-                          WHERE sc.id = ? AND sc.user_id = ?");
+
+    // Verify cart item belongs to user and check stock
+    $stmt = $pdo->prepare("
+        SELECT sc.quantity as current_qty, p.stock_quantity
+        FROM shopping_cart sc
+        JOIN products p ON sc.product_id = p.id
+        WHERE sc.id = ? AND sc.user_id = ?
+    ");
     $stmt->execute([$cartId, $userId]);
     $cartItem = $stmt->fetch();
-    
+
     if (!$cartItem) {
         respond(404, ["success" => false, "error" => "Cart item not found"]);
     }
-    
+
     if ($quantity > $cartItem['stock_quantity']) {
-        respond(400, ["success" => false, "error" => "Cannot update to more than available stock"]);
+        respond(400, ["success" => false, "error" => "Insufficient stock"]);
     }
-    
-    $stmt = $pdo->prepare("UPDATE shopping_cart SET quantity = ? WHERE id = ? AND user_id = ?");
-    $stmt->execute([$quantity, $cartId, $userId]);
-    
-    respond(200, [
-        "success" => true,
-        "message" => "Cart item updated",
-        "cart_id" => $cartId,
-        "quantity" => $quantity
-    ]);
+
+    // Update quantity
+    $stmt = $pdo->prepare("UPDATE shopping_cart SET quantity = ? WHERE id = ?");
+    $stmt->execute([$quantity, $cartId]);
+
+    respond(200, ["success" => true, "message" => "Cart updated"]);
 }
 
-function removeFromCart($pdo, $userId, $input) {
-    $cartId = $input['cart_id'] ?? null;
-    
-    if (!$cartId || !is_numeric($cartId)) {
-        respond(400, ["success" => false, "error" => "Invalid cart ID"]);
+function handleRemoveFromCart($pdo, $userId) {
+    $data = json_decode(file_get_contents('php://input'), true);
+
+    if (!$data || !isset($data['cart_id'])) {
+        respond(400, ["success" => false, "error" => "Cart ID required"]);
     }
-    
+
+    $cartId = (int)$data['cart_id'];
+
     // Verify cart item belongs to user
     $stmt = $pdo->prepare("SELECT id FROM shopping_cart WHERE id = ? AND user_id = ?");
     $stmt->execute([$cartId, $userId]);
     $cartItem = $stmt->fetch();
-    
+
     if (!$cartItem) {
         respond(404, ["success" => false, "error" => "Cart item not found"]);
     }
-    
-    $stmt = $pdo->prepare("DELETE FROM shopping_cart WHERE id = ? AND user_id = ?");
-    $stmt->execute([$cartId, $userId]);
-    
-    respond(200, [
-        "success" => true,
-        "message" => "Item removed from cart",
-        "cart_id" => $cartId
-    ]);
+
+    // Remove item
+    $stmt = $pdo->prepare("DELETE FROM shopping_cart WHERE id = ?");
+    $stmt->execute([$cartId]);
+
+    respond(200, ["success" => true, "message" => "Item removed from cart"]);
 }
 
-function clearCart($pdo, $userId) {
+function handleClearCart($pdo, $userId) {
     $stmt = $pdo->prepare("DELETE FROM shopping_cart WHERE user_id = ?");
     $stmt->execute([$userId]);
-    
-    respond(200, [
-        "success" => true,
-        "message" => "Cart cleared successfully"
-    ]);
-}
 
-function handleGetRequest($pdo, $userId) {
-    $stmt = $pdo->prepare("SELECT sc.*, p.name, p.price, p.image_url, p.stock_quantity 
-                          FROM shopping_cart sc 
-                          JOIN products p ON sc.product_id = p.id 
-                          WHERE sc.user_id = ?");
-    $stmt->execute([$userId]);
-    $cartItems = $stmt->fetchAll();
-    
-    $total = 0;
-    $itemCount = 0;
-    
-    foreach ($cartItems as &$item) {
-        $item['subtotal'] = $item['price'] * $item['quantity'];
-        $total += $item['subtotal'];
-        $itemCount += $item['quantity'];
-    }
-    
-    respond(200, [
-        "success" => true,
-        "cart_items" => $cartItems,
-        "total_amount" => $total,
-        "item_count" => $itemCount
-    ]);
-}
-
-function handleDeleteRequest($pdo, $userId) {
-    $input = json_decode(file_get_contents('php://input'), true);
-    if (!$input) {
-        respond(400, ["success" => false, "error" => "Invalid JSON body"]);
-    }
-    
-    // Validate CSRF token
-    if (!validateCsrfToken($input['csrf_token'] ?? '')) {
-        respond(403, ["success" => false, "error" => "Invalid CSRF token"]);
-    }
-    
-    $cartId = $input['cart_id'] ?? null;
-    
-    if ($cartId) {
-        removeFromCart($pdo, $userId, $input);
-    } else {
-        clearCart($pdo, $userId);
-    }
+    respond(200, ["success" => true, "message" => "Cart cleared"]);
 }
 ?>

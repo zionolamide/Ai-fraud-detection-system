@@ -1,11 +1,25 @@
 <?php
-header('Content-Type: application/json');
+header("Content-Type: application/json");
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/security.php';
 
-// Start session for CSRF protection
+// Enable CORS for development
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Methods: POST, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, X-CSRF-Token');
+
+// Set security headers
+setSecurityHeaders();
+
+// Handle preflight requests
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(200);
+    exit();
+}
+
+// Secure session start
 if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+    secureSessionStart();
 }
 
 function respond($status, $data) {
@@ -14,125 +28,120 @@ function respond($status, $data) {
     exit;
 }
 
-// Handle GET request for CSRF token
-if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    respond(200, ['csrf_token' => generateCSRFToken()]);
-    exit;
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    respond(405, ["error" => "Only POST requests are allowed"]);
 }
 
-// Handle POST request for registration
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $input = json_decode(file_get_contents('php://input'), true);
-    
-    if (!$input) {
-        respond(400, ['error' => 'Invalid JSON body']);
-    }
-    
-    // Validate CSRF token
-    $csrfToken = $input['csrf_token'] ?? '';
-    if (!validateCSRFToken($csrfToken)) {
-        logAudit(null, 'REGISTRATION_CSRF_FAIL', 'Invalid CSRF token');
-        respond(403, ['error' => 'Invalid CSRF token']);
-    }
-    
-    // Rate limiting
-    if (!rateLimit('registration', 3, 3600)) {
-        logAudit(null, 'REGISTRATION_RATE_LIMIT', 'Too many registration attempts');
-        respond(429, ['error' => 'Too many registration attempts. Please try again later.']);
-    }
-    
-    // Validate required fields
-    $required = ['email', 'password', 'first_name', 'last_name'];
-    foreach ($required as $field) {
-        if (empty($input[$field])) {
-            respond(400, ['error' => "Missing required field: $field"]);
-        }
-    }
-    
-    // Sanitize inputs
-    $email = sanitizeInput($input['email']);
-    $password = $input['password'];
-    $firstName = sanitizeInput($input['first_name']);
-    $lastName = sanitizeInput($input['last_name']);
-    $phone = sanitizeInput($input['phone'] ?? '');
-    
-    // Validate email
-    if (!validateEmail($email)) {
-        respond(400, ['error' => 'Invalid email format']);
-    }
-    
-    // Validate password
-    $passwordErrors = validatePassword($password);
-    if (!empty($passwordErrors)) {
-        respond(400, ['error' => 'Password validation failed', 'details' => $passwordErrors]);
-    }
-    
-    try {
-        $pdo = pdo();
-        
-        // Check if email already exists
-        $emailHash = hash('sha256', $email);
-        $stmt = $pdo->prepare('SELECT id FROM users WHERE email_hash = ? LIMIT 1');
-        $stmt->execute([$emailHash]);
-        
-        if ($stmt->fetch()) {
-            logAudit(null, 'REGISTRATION_DUPLICATE_EMAIL', "Duplicate email attempt: $email");
-            respond(409, ['error' => 'Email already registered']);
-        }
-        
-        // Create user
-        $userId = createUser($email, $password, $firstName, $lastName, $phone);
-        
-        // Create virtual bank account for the user
-        $accountNumber = createBankAccount($userId, 'checking');
-        
-        // Log successful registration
-        logAudit($userId, 'REGISTRATION_SUCCESS', "User registered successfully with account $accountNumber");
-        
-        // Create session
-        $sessionToken = generateSessionToken();
-        $deviceFingerprint = $input['device_fingerprint'] ?? 'web_browser';
-        $ip = getClientIP();
-        $country = $input['country'] ?? 'US';
-        $userAgent = getUserAgent();
-        
-        $deviceId = ensureDevice($userId, $deviceFingerprint, $userAgent);
-        
-        // Insert session with 1-hour expiry
-        $sessionStmt = $pdo->prepare('
-            INSERT INTO sessions (user_id, device_id, session_token, ip, country, user_agent, expires_at)
-            VALUES (?, ?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 1 HOUR))
-        ');
-        $sessionStmt->execute([$userId, $deviceId, $sessionToken, $ip, $country, $userAgent]);
-        
-        // Update user last login
-        $updateStmt = $pdo->prepare('UPDATE users SET last_login = NOW() WHERE id = ?');
-        $updateStmt->execute([$userId]);
-        
-        // Set session variables
-        $_SESSION['user_id'] = $userId;
-        $_SESSION['session_token'] = $sessionToken;
-        $_SESSION['email'] = $email;
-        
-        respond(201, [
-            'success' => true,
-            'message' => 'Registration successful',
-            'user' => [
-                'id' => $userId,
-                'email' => $email,
-                'first_name' => $firstName,
-                'last_name' => $lastName,
-                'account_number' => $accountNumber
-            ],
-            'session_token' => $sessionToken
-        ]);
-        
-    } catch (Exception $e) {
-        error_log("Registration error: " . $e->getMessage());
-        logAudit(null, 'REGISTRATION_ERROR', 'Database error during registration');
-        respond(500, ['error' => 'Internal server error']);
-    }
+$data = json_decode(file_get_contents("php://input"), true);
+
+// Validate input data
+if (!isset($data['email']) || !isset($data['password']) || !isset($data['username'])) {
+    respond(400, ["error" => "Missing required fields"]);
 }
 
-// Invalid method
-respond(405, ['error' => 'Method not allowed']);
+$email = strtolower(trim($data['email']));
+$password = $data['password'];
+$username = trim($data['username']);
+$ipAddress = $_SERVER['REMOTE_ADDR'] ?? '';
+$deviceFingerprint = $data['deviceFingerprint'] ?? '';
+$promotionalCode = $data['promotionalCode'] ?? '';
+$hourOfDay = (int)date('H');
+
+// Connect to DB
+$pdo = pdo();
+
+try {
+    // Check if email already exists
+    $stmt = $pdo->prepare("SELECT id FROM users WHERE email_hash = SHA2(?, 256) LIMIT 1");
+    $stmt->execute([$email]);
+    if ($stmt->fetch()) {
+        respond(409, ["error" => "Email already registered"]);
+    }
+
+    // Check if username already exists
+    $stmt = $pdo->prepare("SELECT id FROM users WHERE username = ? LIMIT 1");
+    $stmt->execute([$username]);
+    if ($stmt->fetch()) {
+        respond(409, ["error" => "Username already taken"]);
+    }
+
+    // Count registrations from this IP in last hour and day
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM users WHERE registration_ip = ? AND created_at > DATE_SUB(NOW(), INTERVAL 1 HOUR)");
+    $stmt->execute([$ipAddress]);
+    $registrationsLastHour = (int)$stmt->fetchColumn();
+
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM users WHERE registration_ip = ? AND created_at > DATE_SUB(NOW(), INTERVAL 1 DAY)");
+    $stmt->execute([$ipAddress]);
+    $registrationsLastDay = (int)$stmt->fetchColumn();
+
+    // Count accounts on this device fingerprint
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM devices WHERE fingerprint = ?");
+    $stmt->execute([$deviceFingerprint]);
+    $accountsOnDevice = (int)$stmt->fetchColumn();
+
+    // Count accounts from same IP
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM users WHERE registration_ip = ?");
+    $stmt->execute([$ipAddress]);
+    $accountsFromSameIP = (int)$stmt->fetchColumn();
+
+    // Prepare payload for AI scoring
+    $aiPayload = [
+        "email" => $email,
+        "ipAddress" => $ipAddress,
+        "registrationsLastHour" => $registrationsLastHour,
+        "registrationsLastDay" => $registrationsLastDay,
+        "deviceFingerprint" => $deviceFingerprint,
+        "accountsOnDevice" => $accountsOnDevice,
+        "promotionalCode" => $promotionalCode,
+        "accountsFromSameIP" => $accountsFromSameIP,
+        "hourOfDay" => $hourOfDay,
+        "username" => $username,
+        "password" => $password,
+    ];
+
+    // Call AI service for registration scoring
+    $ch = curl_init("http://127.0.0.1:8000/score/registration");
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($aiPayload));
+    curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+    $response = curl_exec($ch);
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    if ($httpCode !== 200) {
+        respond(500, ["error" => "AI service error"]);
+    }
+
+    $aiResult = json_decode($response, true);
+    if (!$aiResult || !isset($aiResult['recommendedAction'])) {
+        respond(500, ["error" => "Invalid AI service response"]);
+    }
+
+    // Take action based on AI recommendation
+    if ($aiResult['recommendedAction'] === 'block') {
+        respond(403, ["error" => "Registration blocked due to suspicious activity", "details" => $aiResult]);
+    } elseif ($aiResult['recommendedAction'] === 'challenge') {
+        // For simplicity, treat challenge as block in this demo
+        respond(403, ["error" => "Registration requires additional verification", "details" => $aiResult]);
+    }
+
+    // Hash password securely
+    $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+
+    // Insert user record
+    $stmt = $pdo->prepare("INSERT INTO users (email_hash, password_hash, username, registration_ip, created_at) VALUES (SHA2(?, 256), ?, ?, ?, NOW())");
+    $stmt->execute([$email, $passwordHash, $username, $ipAddress]);
+    $userId = $pdo->lastInsertId();
+
+    // Insert device record
+    if ($deviceFingerprint) {
+        $stmt = $pdo->prepare("INSERT INTO devices (user_id, fingerprint, first_seen, last_seen) VALUES (?, ?, NOW(), NOW())");
+        $stmt->execute([$userId, $deviceFingerprint]);
+    }
+
+    respond(201, ["success" => true, "userId" => $userId, "aiAnalysis" => $aiResult]);
+
+} catch (Exception $e) {
+    respond(500, ["error" => "Registration failed: " . $e->getMessage()]);
+}
+?>
